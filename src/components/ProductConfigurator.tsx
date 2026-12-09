@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Product } from "@/data/types";
 import { finishes, hasFinishes } from "./finishes";
 import { Viewer3D } from "./Viewer3D";
@@ -14,6 +14,12 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
   const [w, setW] = useState(p.dims.w);
   const [finish, setFinish] = useState("origine");
   const [view, setView] = useState<"photo" | "3d">(p.model ? "3d" : "photo");
+  const visualRef = useRef<HTMLDivElement>(null);
+  function pickFinish(id: string) {
+    setFinish(id);
+    // Sur mobile, on remonte vers la photo pour voir la nouvelle finition
+    if (window.innerWidth < 768) visualRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   const dims = { ...p.dims, w };
   const isRug = p.category === "tapis";
   const withFinish = hasFinishes(p.category);
@@ -29,7 +35,7 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
   return (
     <div className="grid md:grid-cols-[1.4fr_1fr] gap-8 md:gap-12">
       <div>
-        <div className="relative aspect-[4/3] rounded-2xl bg-white overflow-hidden">
+        <div ref={visualRef} className="relative aspect-[4/3] rounded-2xl bg-white overflow-hidden scroll-mt-24">
           {view === "3d" && p.model ? (
             <Viewer3D src={p.model} poster={p.image} base={p.dims} dims={dims} alt={title} />
           ) : (
@@ -82,7 +88,7 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
                   key={f.id}
                   title={f.label}
                   aria-label={f.label}
-                  onClick={() => setFinish(f.id)}
+                  onClick={() => pickFinish(f.id)}
                   className={`h-9 w-9 rounded-full border-2 transition ${finish === f.id ? "border-forest scale-110" : "border-white shadow"}`}
                   style={{ background: f.color }}
                 />
