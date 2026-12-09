@@ -210,6 +210,7 @@ STRICT RULES:
 - Each piece sits on the floor in correct perspective, aligned with the floor lines, with realistic contact shadows and the room's existing light direction.
 - Reproduce each product faithfully from its reference image (shape, proportions, legs, details), ignoring any text, measurements or backgrounds in the reference images.
 - Keep circulation paths free; nothing in front of doors or windows.
+- The output must keep exactly the same framing and aspect ratio as image 1 (same width/height ratio, nothing cropped or extended).
 - Photorealistic interior photography. No text, no watermark, no added people.
 Return only the edited photo.`;
 
