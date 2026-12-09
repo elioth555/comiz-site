@@ -17,7 +17,7 @@ export function Header() {
           <Link href="/collection" className="hover:text-forest">Collection</Link>
           <Link href="/collection/canapes" className="hover:text-forest">Canapés</Link>
           <Link href="/collection/fauteuils" className="hover:text-forest">Fauteuils</Link>
-          <Link href="/#a-propos" className="hover:text-forest">Qui sommes-nous</Link>
+          <Link href="/a-propos" className="hover:text-forest">À propos</Link>
           <Link href="/mon-salon" className="btn-primary !py-2 !px-4 !text-sm">✦ Essayer chez moi</Link>
         </nav>
         <button
@@ -37,6 +37,7 @@ export function Header() {
           </Link>
           <ul className="grid grid-cols-2 gap-y-3 text-[15px]">
             <li><Link href="/collection" onClick={() => setOpen(false)}>Toute la collection</Link></li>
+            <li><Link href="/a-propos" onClick={() => setOpen(false)}>À propos</Link></li>
             {categories.map((c) => (
               <li key={c.slug}>
                 <Link href={`/collection/${c.slug}`} onClick={() => setOpen(false)}>{c.label}</Link>

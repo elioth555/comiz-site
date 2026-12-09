@@ -11,6 +11,8 @@ export const maxDuration = 180;
 
 const PLANNER_MODEL = process.env.STAGING_PLANNER_MODEL ?? "google/gemini-3.1-pro-preview";
 const IMAGE_MODEL = process.env.STAGING_IMAGE_MODEL ?? "google/gemini-3-pro-image";
+const CHECK_MODEL = process.env.STAGING_CHECK_MODEL ?? "google/gemini-3-flash";
+const MIN_SCORE = 7;
 const LENGTH_RANGE = 0.35;
 
 const Body = z.object({
@@ -41,6 +43,15 @@ function rateLimited(ip: string) {
 }
 
 const Plan = z.object({
+  photo: z.object({
+    usable: z
+      .boolean()
+      .describe(
+        "false only if a realistic result is impossible: too close/zoomed, floor barely visible, very dark or blurry, extreme fisheye/tilt, not a room"
+      ),
+    issuesFr: z.string().describe("problèmes de la photo en français, ou chaîne vide"),
+    tipFr: z.string().describe("conseil concret en français pour reprendre une meilleure photo, ou chaîne vide"),
+  }),
   room: z.object({
     type: z.string().describe("living room, bedroom, dining room, open space…"),
     style: z.string(),
@@ -73,7 +84,17 @@ const Plan = z.object({
     .max(6),
   adviceFr: z
     .string()
-    .describe("2-3 phrases en français pour le client : logique de la composition, harmonie des couleurs, et tout ajustement de taille effectué"),
+    .describe(
+      "2-3 phrases en français pour le client : logique de la composition, harmonie des couleurs, tout ajustement de taille, et toute pièce retirée faute de place"
+    ),
+});
+
+const Check = z.object({
+  score: z.number().min(0).max(10).describe("overall realism and correctness, 10 = indistinguishable from a real photo with correct furniture"),
+  problems: z
+    .string()
+    .describe("concrete problems in English: wrong scale, floating or intersecting furniture, wrong perspective, blocked window/door, missing or extra pieces, changed architecture, cropped framing; empty if none"),
+  problemsFr: z.string().describe("the same problems summarised for the client in one short French sentence, or empty"),
 });
 
 async function productImage(p: Product) {
@@ -111,7 +132,9 @@ DESIGN RULES (follow strictly):
 - Dining table centred in the dining zone (under the pendant light if any) with ≥ 80 cm around it for chairs. Bed headboard against a solid wall, with space on both sides.
 - If a piece is too long for the available wall or space, reduce its length (only the length is customisable, within the allowed range) and say so in adviceFr. Never go below the allowed minimum; drop a piece rather than overcrowd the room.
 - Colour harmony: match the floor, walls and remaining elements; choose finishes that complement them (finish ids: ${FINISH_IDS.join(", ")}; 'origine' = as in the catalogue photo; finishes only apply to upholstered pieces).
-- The camera position and perspective of the photo must stay exactly the same.`;
+- The camera position and perspective of the photo must stay exactly the same.
+- Judge the photo honestly in the photo field: mark it unusable only when a realistic result is impossible, and give a concrete tip.
+- Never place more pieces than the visible space can hold; for a small room, prefer 2-3 well-scaled pieces and explain in adviceFr which piece you left out and why.`;
 
     const scopeText =
       scope === "replace"
@@ -166,6 +189,17 @@ ${rules}`,
       messages: [{ role: "user", content }],
     });
 
+    if (!plan.photo.usable) {
+      return Response.json(
+        {
+          photoIssue: true,
+          error: plan.photo.issuesFr || "Cette photo ne permet pas un rendu réaliste.",
+          tip: plan.photo.tipFr || "Reculez au maximum et cadrez la pièce en entier, sol et murs visibles, avec de la lumière.",
+        },
+        { status: 422 }
+      );
+    }
+
     // Validation du plan : produits existants, longueurs dans la plage autorisée
     const items = plan.items
       .map((it) => {
@@ -215,26 +249,76 @@ STRICT RULES:
 Return only the edited photo.`;
 
     const refImages = await Promise.all(items.map((it) => productImage(it.p)));
-    const result = await generateText({
-      model: IMAGE_MODEL,
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: prompt },
-            { type: "file", data: room, mediaType: "image/jpeg" },
-            ...refImages.map((buf) => ({ type: "file" as const, data: buf, mediaType: "image/jpeg" })),
+
+    async function render(fix?: string) {
+      const result = await generateText({
+        model: IMAGE_MODEL,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: fix ? `${prompt}\n\nA previous attempt had these problems, fix them: ${fix}` : prompt },
+              { type: "file", data: room, mediaType: "image/jpeg" },
+              ...refImages.map((buf) => ({ type: "file" as const, data: buf, mediaType: "image/jpeg" })),
+            ],
+          },
+        ],
+      });
+      return result.files.find((f) => f.mediaType.startsWith("image/"));
+    }
+
+    async function check(image: { base64: string; mediaType: string }) {
+      try {
+        const { output } = await generateText({
+          model: CHECK_MODEL,
+          output: Output.object({ schema: Check }),
+          messages: [
+            {
+              role: "user",
+              content: [
+                {
+                  type: "text",
+                  text: `You are a strict quality controller for interior visualisations. Image 1 is the client's original room photo, image 2 is the AI-furnished version.
+The furniture that should appear: ${items.map((it) => `${it.qty > 1 ? `${it.qty} × ` : ""}${it.p.description} (${it.w} cm long)`).join("; ")}.
+Check: same architecture and framing as image 1, realistic scale versus doors/ceiling, pieces standing on the floor in correct perspective, no intersections, nothing blocking doors or windows, coherent lighting and shadows, every listed piece present and recognisable. Score severely.`,
+                },
+                { type: "file", data: room, mediaType: "image/jpeg" },
+                { type: "file", data: image.base64, mediaType: image.mediaType },
+              ],
+            },
           ],
-        },
-      ],
-    });
-    const img = result.files.find((f) => f.mediaType.startsWith("image/"));
-    if (!img) {
+        });
+        return output;
+      } catch {
+        return { score: MIN_SCORE, problems: "", problemsFr: "" };
+      }
+    }
+
+    let best: { img: { base64: string; mediaType: string }; q: z.infer<typeof Check> } | null = null;
+    let fix: string | undefined;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const img = await render(fix);
+      if (!img) continue;
+      const q = await check(img);
+      if (!best || q.score > best.q.score) best = { img, q };
+      if (q.score >= MIN_SCORE) break;
+      fix = q.problems;
+    }
+    if (!best) {
       return Response.json({ error: "L'IA n'a pas renvoyé d'image, réessayez avec une autre photo." }, { status: 502 });
     }
+    const img = best.img;
+    const warning =
+      best.q.score < 6
+        ? `Le rendu n'est pas assez fidèle${best.q.problemsFr ? ` (${best.q.problemsFr.replace(/\.$/, "")})` : ""}. ${
+            plan.photo.tipFr || "Essayez une photo prise de plus loin, ou ajoutez moins de meubles à la fois."
+          }`
+        : undefined;
     return Response.json({
       image: `data:${img.mediaType};base64,${img.base64}`,
       analysis: plan.adviceFr,
+      score: best.q.score,
+      warning,
       items: items.map((it) => ({ slug: it.p.slug, w: it.w, d: it.p.dims.d, h: it.p.dims.h, qty: it.qty, finish: it.finish, reason: it.reason })),
     });
   } catch (err) {

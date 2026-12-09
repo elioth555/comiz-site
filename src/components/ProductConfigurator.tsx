@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Product } from "@/data/types";
-import { finishes, hasFinishes } from "./finishes";
+import { finishes, hasFinishes, visualUrl } from "./finishes";
 import { Viewer3D } from "./Viewer3D";
 import { ProductVisual } from "./ProductVisual";
 import { whatsappLink } from "@/data/catalog";
@@ -15,6 +15,25 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
   const [finish, setFinish] = useState("origine");
   const [view, setView] = useState<"photo" | "3d">(p.model ? "3d" : "photo");
   const visualRef = useRef<HTMLDivElement>(null);
+  // Pré-charge toutes les finitions en arrière-plan : le changement de couleur devient instantané
+  useEffect(() => {
+    if (!hasFinishes(p.category)) return;
+    let cancelled = false;
+    const queue = finishes.filter((f) => f.id !== "origine").map((f) => visualUrl(p.slug, f.id));
+    const run = async () => {
+      while (!cancelled && queue.length) {
+        const url = queue.shift()!;
+        await new Promise<void>((done) => {
+          const img = new Image();
+          img.onload = img.onerror = () => done();
+          img.src = url;
+        });
+      }
+    };
+    const t = setTimeout(() => { run(); run(); run(); }, 800);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [p.slug, p.category]);
+
   function pickFinish(id: string) {
     setFinish(id);
     // Sur mobile, on remonte vers la photo pour voir la nouvelle finition

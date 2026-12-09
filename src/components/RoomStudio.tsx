@@ -10,7 +10,7 @@ import { ProductVisual } from "./ProductVisual";
 
 export type Sel = { slug: string; w: number; finish: string; qty: number };
 type ResultItem = { slug: string; w: number; d: number; h: number; qty: number; finish: string; reason?: string };
-type Result = { image: string; analysis?: string; items: ResultItem[] };
+type Result = { image: string; analysis?: string; warning?: string; items: ResultItem[] };
 
 const MAX_ITEMS = 6;
 const LOADING_LINES = [
@@ -20,6 +20,7 @@ const LOADING_LINES = [
   "Choix des emplacements et des couleurs…",
   "Installation des meubles en perspective…",
   "Lumière, ombres et matières…",
+  "Vérification du réalisme…",
   "Dernières retouches…",
 ];
 
@@ -49,13 +50,14 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
   const [line, setLine] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [photoTip, setPhotoTip] = useState<{ issue: string; tip: string } | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!loading) return;
-    const t = setInterval(() => setLine((l) => Math.min(l + 1, LOADING_LINES.length - 1)), 6000);
+    const t = setInterval(() => setLine((l) => Math.min(l + 1, LOADING_LINES.length - 1)), 8000);
     return () => clearInterval(t);
   }, [loading]);
 
@@ -64,6 +66,7 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
     if (!f) return;
     setResult(null);
     setError(null);
+    setPhotoTip(null);
     setRoom(await compress(f));
     e.target.value = "";
   }
@@ -90,6 +93,7 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
     if (!room) return;
     setLoading(true);
     setError(null);
+    setPhotoTip(null);
     setLine(0);
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     try {
@@ -105,6 +109,10 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
         }),
       });
       const data = await res.json().catch(() => ({ error: "La génération a pris trop de temps, réessayez." }));
+      if (res.status === 422 && data.photoIssue) {
+        setPhotoTip({ issue: data.error, tip: data.tip });
+        return;
+      }
       if (!res.ok) throw new Error(data.error ?? "Erreur");
       setResult(data);
     } catch (e) {
@@ -282,12 +290,29 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
 
       {/* RÉSULTAT */}
       <div ref={resultRef} className="scroll-mt-20">
+        {photoTip && !loading && (
+          <div className="mt-12 rounded-2xl bg-white border-2 border-brass/60 p-6 md:p-8">
+            <p className="eyebrow text-brass">Photo à reprendre</p>
+            <p className="font-serif text-2xl mt-2">{photoTip.issue}</p>
+            <p className="text-ink/70 mt-2">{photoTip.tip}</p>
+            <ul className="text-sm text-ink/60 mt-4 space-y-1">
+              <li>· Placez-vous dans un angle ou à l&apos;entrée, et reculez au maximum</li>
+              <li>· Téléphone à hauteur de poitrine, bien droit, en mode paysage</li>
+              <li>· Le sol, les murs et la zone à meubler doivent être visibles en entier</li>
+              <li>· De la lumière naturelle, pas de contre-jour</li>
+            </ul>
+            <div className="mt-5 flex flex-col sm:flex-row gap-3">
+              <button onClick={() => cameraRef.current?.click()} className="btn-primary">Reprendre une photo</button>
+              <button onClick={() => galleryRef.current?.click()} className="btn-ghost text-forest">Importer une autre photo</button>
+            </div>
+          </div>
+        )}
         {loading && (
           <div className="mt-12 rounded-2xl overflow-hidden">
             <div className="aspect-[4/3] md:aspect-[16/9] shimmer grid place-items-center">
               <div className="text-center px-6">
                 <p className="font-serif text-2xl text-forest">{LOADING_LINES[line]}</p>
-                <p className="text-xs text-ink/50 mt-2">Environ 30 à 60 secondes</p>
+                <p className="text-xs text-ink/50 mt-2">Environ 30 secondes à 1 minute 30 : l&apos;IA vérifie son propre rendu</p>
               </div>
             </div>
           </div>
@@ -297,6 +322,12 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
             <p className="eyebrow text-forest">Votre ambiance</p>
             <h2 className="font-serif text-4xl mt-1">Le résultat</h2>
             {result.analysis && <p className="mt-3 text-ink/75 max-w-3xl leading-relaxed">{result.analysis}</p>}
+            {result.warning && (
+              <div className="mt-4 rounded-2xl bg-sand p-4 text-sm flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                <p className="text-ink/80"><b>Rendu à améliorer.</b> {result.warning}</p>
+                <button onClick={() => cameraRef.current?.click()} className="btn-ghost text-forest !py-2 shrink-0">Reprendre une photo</button>
+              </div>
+            )}
             <BeforeAfter before={room} after={result.image} />
             <p className="text-[11px] text-ink/50 mt-2">
               * Simulation générée par IA, à titre indicatif : proportions, coloris et matières peuvent différer du produit réel. Chaque détail est validé avec vous avant fabrication.
