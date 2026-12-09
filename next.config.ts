@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   // Les photos produits sont lues côté serveur pour l'IA « Mon salon »
   outputFileTracingIncludes: {
     "/api/stage": ["./public/products/**/*"],
+    "/api/visual/[slug]/[finish]": ["./public/products/**/*"],
   },
 };
 

@@ -10,7 +10,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ category: string }> }) {
   const { category } = await params;
   const c = getCategory(category);
-  return { title: c ? `${c.label} — CoMiz Furniture` : "CoMiz Furniture" };
+  return { title: c ? `${c.label} — CoMiz Furniture Supply` : "CoMiz Furniture Supply" };
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ category: string }> }) {
@@ -20,7 +20,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
   const items = productsIn(c.slug);
   return (
     <div className="mx-auto max-w-7xl px-5 py-12">
-      <p className="eyebrow text-forest">{items.length} modèles · sur mesure</p>
+      <p className="eyebrow text-forest">Sur mesure · {items.length} modèles</p>
       <h1 className="font-serif text-5xl mt-2">{c.label}</h1>
       <p className="text-ink/60 mt-2">{c.tagline}</p>
       <CategoryNav active={c.slug} />

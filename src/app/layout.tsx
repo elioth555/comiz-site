@@ -10,7 +10,7 @@ import { Footer } from "@/components/Footer";
 
 
 export const metadata: Metadata = {
-  title: "CoMiz Furniture — Mobilier contemporain sur mesure",
+  title: "CoMiz Furniture Supply — Mobilier haut de gamme sur mesure",
   description:
     "Canapés, fauteuils, tables et chaises haut de gamme, fabriqués sur mesure. Essayez nos meubles directement dans votre salon grâce à l'IA.",
 };

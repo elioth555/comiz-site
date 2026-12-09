@@ -3,12 +3,12 @@ import { categories, productsIn } from "@/data/catalog";
 import { ProductCard } from "@/components/ProductCard";
 import { CategoryNav } from "@/components/CategoryNav";
 
-export const metadata = { title: "Collection — CoMiz Furniture" };
+export const metadata = { title: "Collection — CoMiz Furniture Supply" };
 
 export default function CollectionPage() {
   return (
     <div className="mx-auto max-w-7xl px-5 py-12">
-      <p className="eyebrow text-forest">Collection 2026/2027</p>
+      <p className="eyebrow text-forest">Collection · sur mesure</p>
       <h1 className="font-serif text-5xl mt-2">Toute la collection</h1>
       <CategoryNav />
       {categories.map((c) => (

@@ -11,7 +11,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const p = getProduct(slug);
-  return { title: p ? `${displayName(p)} — CoMiz Furniture` : "CoMiz Furniture" };
+  return { title: p ? `${displayName(p)} — CoMiz Furniture Supply` : "CoMiz Furniture Supply" };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {

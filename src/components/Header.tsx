@@ -8,16 +8,16 @@ export function Header() {
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 bg-cream/90 backdrop-blur border-b border-forest/10">
-      <div className="mx-auto max-w-7xl px-5 h-16 flex items-center justify-between">
-        <Link href="/" className="flex items-baseline gap-2" onClick={() => setOpen(false)}>
-          <span className="font-serif text-2xl font-semibold tracking-wide text-forest">CoMiz</span>
-          <span className="eyebrow text-forest/70 hidden sm:inline">Furniture</span>
+      <div className="mx-auto max-w-7xl px-5 h-[72px] flex items-center justify-between">
+        <Link href="/" className="flex items-center" onClick={() => setOpen(false)} aria-label="CoMiz Furniture Supply">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="CoMiz Furniture Supply" className="h-12 md:h-14 w-auto py-1" />
         </Link>
         <nav className="hidden md:flex items-center gap-7 text-sm">
           <Link href="/collection" className="hover:text-forest">Collection</Link>
           <Link href="/collection/canapes" className="hover:text-forest">Canapés</Link>
           <Link href="/collection/fauteuils" className="hover:text-forest">Fauteuils</Link>
-          <Link href="/collection/tables" className="hover:text-forest">Tables</Link>
+          <Link href="/#a-propos" className="hover:text-forest">Qui sommes-nous</Link>
           <Link href="/mon-salon" className="btn-primary !py-2 !px-4 !text-sm">✦ Essayer chez moi</Link>
         </nav>
         <button

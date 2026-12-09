@@ -2,30 +2,32 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { products, getCategory } from "@/data/catalog";
+import { products, getCategory, getProduct } from "@/data/catalog";
+import { compositions } from "@/data/compositions";
 import { getFinish } from "@/components/finishes";
 import type { Product } from "@/data/types";
 
-export const maxDuration = 120;
+export const maxDuration = 180;
 
-const IMAGE_MODEL = process.env.STAGING_IMAGE_MODEL ?? "google/gemini-3.1-flash-image";
-const ADVISOR_MODEL = process.env.STAGING_ADVISOR_MODEL ?? "google/gemini-3-flash";
+const PLANNER_MODEL = process.env.STAGING_PLANNER_MODEL ?? "google/gemini-3.1-pro-preview";
+const IMAGE_MODEL = process.env.STAGING_IMAGE_MODEL ?? "google/gemini-3-pro-image";
+const LENGTH_RANGE = 0.35;
 
 const Body = z.object({
   room: z.string().min(1000).max(6_000_000),
   mode: z.enum(["selection", "auto"]),
+  scope: z.enum(["complete", "replace"]).default("complete"),
   wishes: z.string().max(400).optional(),
   items: z
     .array(
       z.object({
         slug: z.string(),
         w: z.number().int().min(10).max(800),
-        d: z.number().int().min(10).max(800),
-        h: z.number().int().min(1).max(300),
         finish: z.string().optional(),
+        qty: z.number().int().min(1).max(12).optional(),
       })
     )
-    .max(4),
+    .max(6),
 });
 
 // Limite simple anti-abus (par instance) : 10 générations / 10 min / IP
@@ -38,100 +40,180 @@ function rateLimited(ip: string) {
   return recent.length > 10;
 }
 
-type Item = { p: Product; w: number; d: number; h: number; finish?: string; reason?: string };
+const Plan = z.object({
+  room: z.object({
+    type: z.string().describe("living room, bedroom, dining room, open space…"),
+    style: z.string(),
+    palette: z.string().describe("dominant colours of floor, walls, existing elements"),
+    estimatedWidthCm: z.number().describe("estimated width of the visible floor area, in cm"),
+    estimatedDepthCm: z.number().describe("estimated depth of the visible floor area, in cm"),
+    camera: z.string().describe("camera position, height and lens: where the horizon / vanishing point is"),
+    fixedElements: z
+      .string()
+      .describe("windows, doors, radiators, built-ins, TV wall, circulation paths that must stay free, with their position in the photo"),
+    existingFurniture: z.string().describe("movable furniture currently in the room and its position"),
+  }),
+  removals: z.string().describe("what existing movable furniture/decor must be removed (English), or 'nothing'"),
+  items: z
+    .array(
+      z.object({
+        slug: z.string(),
+        qty: z.number().int().min(1).max(12),
+        lengthCm: z.number().describe("final length; may be reduced (within allowed range) so it fits"),
+        finish: z.string().describe("finish id from the list, or 'origine'"),
+        placement: z
+          .string()
+          .describe(
+            "precise placement in English, relative to visible elements and the image frame (left/right/centre, foreground/background, distance to walls/windows), and orientation"
+          ),
+        reason: z.string().describe("very short justification in French"),
+      })
+    )
+    .min(1)
+    .max(6),
+  adviceFr: z
+    .string()
+    .describe("2-3 phrases en français pour le client : logique de la composition, harmonie des couleurs, et tout ajustement de taille effectué"),
+});
 
 async function productImage(p: Product) {
-  const file = path.join(process.cwd(), "public", p.image);
-  return readFile(file);
+  return readFile(path.join(process.cwd(), "public", p.image));
 }
 
-async function chooseItems(room: string, wishes?: string): Promise<{ analysis: string; items: Item[] }> {
-  const catalogue = products
-    .map((p) => `${p.slug} | ${getCategory(p.category)?.singular} | ${p.description} | ${p.dims.w}x${p.dims.d}x${p.dims.h} cm`)
-    .join("\n");
-  const { output } = await generateText({
-    model: ADVISOR_MODEL,
-    output: Output.object({
-      schema: z.object({
-        analysis: z.string().describe("2 phrases en français : style de la pièce et intention de la composition"),
-        items: z
-          .array(z.object({ slug: z.string(), reason: z.string().describe("très courte justification en français") }))
-          .min(1)
-          .max(3),
-      }),
-    }),
-    messages: [
-      {
-        role: "user",
-        content: [
-          {
-            type: "text",
-            text: `Tu es décorateur d'intérieur pour la marque de mobilier haut de gamme CoMiz.
-Analyse la photo de la pièce du client et compose une proposition cohérente de 2 à 3 meubles du catalogue ci-dessous
-(par ex. un canapé + une table basse + un fauteuil pour un salon ; une table + des chaises pour une salle à manger ; un lit pour une chambre).
-Choisis des pièces qui s'accordent avec le style, les couleurs et l'espace disponible.
-${wishes ? `Envies du client : « ${wishes} »` : ""}
-Catalogue (slug | type | description | dimensions) :
-${catalogue}`,
-          },
-          { type: "file", data: room, mediaType: "image/jpeg" },
-        ],
-      },
-    ],
-  });
-  const items: Item[] = [];
-  for (const i of output.items) {
-    const p = products.find((x) => x.slug === i.slug);
-    if (p && !items.some((x) => x.p.slug === p.slug)) items.push({ p, ...p.dims, reason: i.reason });
-  }
-  return { analysis: output.analysis, items };
-}
+const FINISH_IDS = ["origine", "ivoire", "sauge", "foret", "terracotta", "cognac", "anthracite", "nuit"];
+
+type Part = { type: "text"; text: string } | { type: "file"; data: string | Buffer; mediaType: string };
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (rateLimited(ip)) {
     return Response.json({ error: "Trop de demandes, réessayez dans quelques minutes." }, { status: 429 });
   }
-
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Requête invalide." }, { status: 400 });
-  const { room, mode, wishes } = parsed.data;
+  const { room, mode, scope, wishes } = parsed.data;
+
+  const chosen = parsed.data.items
+    .map((i) => ({ ...i, p: getProduct(i.slug) }))
+    .filter((i): i is typeof i & { p: Product } => !!i.p);
+  if (mode === "selection" && chosen.length === 0) {
+    return Response.json({ error: "Choisissez au moins un meuble." }, { status: 400 });
+  }
 
   try {
-    let analysis: string | undefined;
-    let items: Item[] = [];
-    if (mode === "auto") {
-      ({ analysis, items } = await chooseItems(room, wishes));
-    } else {
-      for (const i of parsed.data.items) {
-        const p = products.find((x) => x.slug === i.slug);
-        if (p) items.push({ p, w: i.w, d: i.d, h: i.h, finish: i.finish });
-      }
-    }
-    if (items.length === 0) return Response.json({ error: "Choisissez au moins un meuble." }, { status: 400 });
+    /* ---------- 1. ANALYSE DE LA PIÈCE + PLAN D'AMÉNAGEMENT ---------- */
+    const rules = `
+DESIGN RULES (follow strictly):
+- Estimate real scale from reference objects: interior door ≈ 205 cm high × 80 cm wide, ceiling ≈ 250-270 cm, window sill ≈ 90 cm, power socket ≈ 30 cm from floor, floor tiles/planks.
+- Keep circulation paths of at least 80-90 cm; never block doors, door swings, windows that open, radiators or the passage between rooms.
+- A sofa is never placed in front of a window or pushed against glass; it goes against a solid wall or floats in the room facing the focal point (TV, fireplace, view).
+- Coffee table 40-45 cm in front of the sofa, about 2/3 of the sofa length. Armchair angled towards the sofa to create a conversation area. Rug under at least the front legs of the seating.
+- Dining table centred in the dining zone (under the pendant light if any) with ≥ 80 cm around it for chairs. Bed headboard against a solid wall, with space on both sides.
+- If a piece is too long for the available wall or space, reduce its length (only the length is customisable, within the allowed range) and say so in adviceFr. Never go below the allowed minimum; drop a piece rather than overcrowd the room.
+- Colour harmony: match the floor, walls and remaining elements; choose finishes that complement them (finish ids: ${FINISH_IDS.join(", ")}; 'origine' = as in the catalogue photo; finishes only apply to upholstered pieces).
+- The camera position and perspective of the photo must stay exactly the same.`;
 
-    const lines = items.map((it, i) => {
-      const finish = getFinish(it.finish).prompt;
-      const size = it.p.category === "tapis" ? `${it.w} x ${it.d} cm` : `${it.w} cm wide x ${it.d} cm deep x ${it.h} cm high`;
-      return `- Product ${i + 1} (reference image ${i + 2}): ${it.p.description} — real size about ${size}${finish ? `, ${finish}` : ", same colour and material as in its reference image"}.`;
+    const scopeText =
+      scope === "replace"
+        ? "SCOPE: REFURNISH EVERYTHING. All existing movable furniture, rugs and decor objects are removed and replaced by a complete, coherent set. Architecture (walls, floor, windows, doors, built-ins, lights) stays."
+        : "SCOPE: COMPLETE THE ROOM. Keep the existing furniture that works; only remove what the new pieces replace or what would collide with them.";
+
+    let task: string;
+    if (mode === "selection") {
+      task = `The client chose these pieces (reference image numbers follow the room photo):
+${chosen
+  .map((c, i) => {
+    const min = Math.round(c.p.dims.w * (1 - LENGTH_RANGE));
+    const max = Math.round(c.p.dims.w * (1 + LENGTH_RANGE));
+    return `${i + 2}. slug ${c.p.slug} — ${getCategory(c.p.category)?.singular}: ${c.p.description}. Length chosen ${c.w} cm (allowed ${min}-${max}), depth ${c.p.dims.d} cm, height ${c.p.dims.h} cm. Quantity ${c.qty ?? 1}. Finish: ${c.finish ?? "origine"}.`;
+  })
+  .join("\n")}
+Plan where each one goes. Keep the client's finishes unless 'origine'. Keep all pieces unless one truly cannot fit.`;
+    } else {
+      const catalogue = products
+        .map((p) => `${p.slug} | ${getCategory(p.category)?.singular} | ${p.description} | ${p.dims.w}x${p.dims.d}x${p.dims.h} cm`)
+        .join("\n");
+      const compos = compositions
+        .map((c) => `${c.id} (${c.room}, ${c.mood}; palette ${c.palette}): ${c.items.map((i) => `${i.slug}${i.qty ? ` x${i.qty}` : ""}`).join(", ")}`)
+        .join("\n");
+      task = `The client wants you to compose the room. Pick 2 to 5 catalogue pieces that suit the room type, size, style and colours.
+Prefer one of the ready-made compositions if it fits the room; otherwise build your own coherent set.${wishes ? ` Client wishes: "${wishes}".` : ""}
+READY-MADE COMPOSITIONS:
+${compos}
+CATALOGUE (slug | type | description | standard size):
+${catalogue}`;
+    }
+
+    const content: Part[] = [
+      {
+        type: "text",
+        text: `You are a senior interior architect for CoMiz, a premium custom-furniture brand. Image 1 is a real photo of the client's room.
+First analyse the photo carefully: room type, real dimensions (use reference objects), camera and perspective, light, colours, fixed elements, free floor area and circulation.
+Then produce a furnishing plan.
+${scopeText}
+${task}
+${rules}`,
+      },
+      { type: "file", data: room, mediaType: "image/jpeg" },
+    ];
+    if (mode === "selection") {
+      for (const c of chosen) content.push({ type: "file", data: await productImage(c.p), mediaType: "image/jpeg" });
+    }
+
+    const { output: plan } = await generateText({
+      model: PLANNER_MODEL,
+      output: Output.object({ schema: Plan }),
+      messages: [{ role: "user", content }],
     });
 
-    const prompt = `You are a professional interior visualisation tool for a premium furniture brand.
-Image 1 is a real photo of the client's room. The next ${items.length} image(s) are catalogue photos of furniture products.
-Ignore any text, labels, measurements, logos, backgrounds or secondary items in the catalogue photos; if a catalogue photo shows several variants or angles, use the main piece.
+    // Validation du plan : produits existants, longueurs dans la plage autorisée
+    const items = plan.items
+      .map((it) => {
+        const p = getProduct(it.slug);
+        if (!p) return null;
+        const min = Math.round(p.dims.w * (1 - LENGTH_RANGE));
+        const max = Math.round(p.dims.w * (1 + LENGTH_RANGE));
+        const w = Math.round(Math.min(max, Math.max(min, it.lengthCm || p.dims.w)) / 5) * 5;
+        const finish = FINISH_IDS.includes(it.finish) ? it.finish : "origine";
+        return { p, w, qty: it.qty, finish, placement: it.placement, reason: it.reason };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .slice(0, 6);
+    if (items.length === 0) throw new Error("empty plan");
 
-Edit image 1 so that the following furniture is placed naturally in the room:
+    /* ---------- 2. RENDU PHOTORÉALISTE ---------- */
+    const lines = items.map((it, i) => {
+      const f = getFinish(it.finish).prompt;
+      const size =
+        it.p.category === "tapis"
+          ? `${it.w} × ${it.p.dims.d} cm`
+          : `${it.w} cm long × ${it.p.dims.d} cm deep × ${it.p.dims.h} cm high`;
+      return `${i + 1}. ${it.qty > 1 ? `${it.qty} × ` : ""}${it.p.description} (reference image ${i + 2}) — real size ${size}${f ? `, upholstered in ${f}` : ", same colour and material as its reference image"}.
+   Placement: ${it.placement}`;
+    });
+
+    const prompt = `Edit image 1 (a real photo of a client's room) to show it furnished with CoMiz furniture.
+
+ROOM ANALYSIS (for scale and perspective):
+- ${plan.room.type}, style ${plan.room.style}; visible floor area ≈ ${plan.room.estimatedWidthCm} × ${plan.room.estimatedDepthCm} cm.
+- Camera: ${plan.room.camera}
+- Fixed elements to preserve and keep accessible: ${plan.room.fixedElements}
+
+REMOVE: ${plan.removals}
+
+PLACE EXACTLY THESE PIECES:
 ${lines.join("\n")}
 
-Rules:
-- Keep the room itself identical: same walls, floor, windows, doors, ceiling, lighting, camera position and perspective.
-- Place each piece where it makes sense for its function. You may remove existing furniture of the same type where the new piece goes, but keep the rest of the room.
-- Respect realistic real-world scale using the given dimensions (a standard door is about 205 cm high, a seat is about 45 cm high).
-- Reproduce each product faithfully (shape, proportions, details) with the requested finish.
-- Photorealistic result with consistent lighting, soft contact shadows and correct perspective. No text, no watermark.
+STRICT RULES:
+- Keep the architecture identical: walls, floor, ceiling, windows, doors, built-ins, light fixtures, and the exact same camera position, lens and perspective (same vanishing points).
+- Respect true scale: compare every piece with the door (≈205 cm) and the ceiling height; a sofa seat is ≈45 cm high. Do not enlarge pieces to fill space.
+- Each piece sits on the floor in correct perspective, aligned with the floor lines, with realistic contact shadows and the room's existing light direction.
+- Reproduce each product faithfully from its reference image (shape, proportions, legs, details), ignoring any text, measurements or backgrounds in the reference images.
+- Keep circulation paths free; nothing in front of doors or windows.
+- Photorealistic interior photography. No text, no watermark, no added people.
 Return only the edited photo.`;
 
-    const images = await Promise.all(items.map((it) => productImage(it.p)));
+    const refImages = await Promise.all(items.map((it) => productImage(it.p)));
     const result = await generateText({
       model: IMAGE_MODEL,
       messages: [
@@ -140,27 +222,26 @@ Return only the edited photo.`;
           content: [
             { type: "text", text: prompt },
             { type: "file", data: room, mediaType: "image/jpeg" },
-            ...images.map((buf) => ({ type: "file" as const, data: buf, mediaType: "image/jpeg" })),
+            ...refImages.map((buf) => ({ type: "file" as const, data: buf, mediaType: "image/jpeg" })),
           ],
         },
       ],
     });
-
     const img = result.files.find((f) => f.mediaType.startsWith("image/"));
     if (!img) {
       return Response.json({ error: "L'IA n'a pas renvoyé d'image, réessayez avec une autre photo." }, { status: 502 });
     }
     return Response.json({
       image: `data:${img.mediaType};base64,${img.base64}`,
-      analysis,
-      items: items.map((it) => ({ slug: it.p.slug, w: it.w, d: it.d, h: it.h, finish: it.finish ?? "origine", reason: it.reason })),
+      analysis: plan.adviceFr,
+      items: items.map((it) => ({ slug: it.p.slug, w: it.w, d: it.p.dims.d, h: it.p.dims.h, qty: it.qty, finish: it.finish, reason: it.reason })),
     });
   } catch (err) {
     console.error("stage error", err);
     const msg = err instanceof Error ? err.message : String(err);
-    const credit = /credit|billing|payment|insufficient|quota/i.test(msg);
+    const credit = /credit|billing|payment|insufficient|quota|balance/i.test(msg);
     return Response.json(
-      { error: credit ? "Le service d'IA n'est pas encore activé (crédit manquant)." : "La génération a échoué, réessayez dans un instant." },
+      { error: credit ? "Le service d'IA n'a plus de crédit." : "La génération a échoué, réessayez dans un instant." },
       { status: 500 }
     );
   }
