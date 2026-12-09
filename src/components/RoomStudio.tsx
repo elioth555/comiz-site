@@ -186,7 +186,7 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
                           onChange={(e) => setSel(sel.map((x, j) => (j === i ? { ...x, dims: { ...x.dims, w: Number(e.target.value) } } : x)))}
                           className="flex-1"
                         />
-                        <span className="tabular-nums text-ink w-14 text-right">{s.dims.w} cm</span>
+                        <span className="tabular-nums text-ink w-16 text-right whitespace-nowrap">{s.dims.w} cm</span>
                       </label>
                       {p.category !== "tapis" && (
                         <div className="flex gap-1.5 mt-2">
