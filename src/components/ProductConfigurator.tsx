@@ -95,7 +95,17 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
             <div className="rounded-xl bg-cream px-3 py-2"><span className="text-ink/55">Profondeur</span><br /><span className="font-medium">{p.dims.d} cm</span></div>
             {!isRug && <div className="rounded-xl bg-cream px-3 py-2"><span className="text-ink/55">Hauteur</span><br /><span className="font-medium">{p.dims.h} cm</span></div>}
           </div>
-          <p className="text-[11px] text-ink/50 mt-3">* Dimensions indicatives, validées avec vous avant fabrication.</p>
+          {p.sizes.length > 1 && (
+            <div className="mt-4">
+              <p className="text-sm font-medium">Tailles au catalogue</p>
+              <ul className="mt-1 text-xs text-ink/65 space-y-0.5">
+                {p.sizes.map((s) => <li key={s}>· {s}</li>)}
+              </ul>
+            </div>
+          )}
+          <p className="text-[11px] text-ink/50 mt-3">
+            * {p.onRequest ? "Dimensions communiquées sur demande ; valeurs affichées à titre indicatif." : "Dimensions indicatives, validées avec vous avant fabrication."}
+          </p>
         </div>
 
         {withFinish && (

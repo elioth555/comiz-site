@@ -12,7 +12,7 @@ import { Footer } from "@/components/Footer";
 export const metadata: Metadata = {
   title: "CoMiz Furniture Supply — Mobilier haut de gamme sur mesure",
   description:
-    "Canapés, fauteuils, tables et chaises haut de gamme, fabriqués sur mesure. Essayez nos meubles directement dans votre salon grâce à l'IA.",
+    "Achetez votre mobilier haut de gamme en Chine en toute confiance : sélection des ateliers, fabrication sur mesure, contrôle qualité et livraison. Essayez nos meubles chez vous grâce à l'IA.",
 };
 
 export const viewport: Viewport = {

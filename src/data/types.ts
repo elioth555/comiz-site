@@ -15,10 +15,16 @@ export type Product = {
   ref: string;
   slug: string;
   name: string;
+  /** Type de meuble en français (Canapé, Fauteuil lounge, Table basse…) */
+  type: string;
   category: CategorySlug;
   description: string;
   image: string;
   dims: Dims;
+  /** Tailles disponibles au catalogue */
+  sizes: string[];
+  /** Dimensions communiquées sur demande */
+  onRequest?: boolean;
   /** Modèle 3D (.glb) optionnel, servi depuis /public/models */
   model?: string;
 };

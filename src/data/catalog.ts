@@ -20,6 +20,23 @@ export const categories: Category[] = [
   { slug: "tapis", label: "Tapis", singular: "Tapis", tagline: "Contemporains et classiques" },
 ];
 
+const COVERS: Record<string, string> = {
+  canapes: "cmz-012",
+  fauteuils: "cmz-040",
+  chaises: "cmz-069",
+  tables: "cmz-079",
+  "tables-basses": "cmz-093",
+  lits: "cmz-111",
+  "buffets-consoles": "cmz-134",
+  "poufs-tabourets": "cmz-141",
+  tapis: "cmz-150",
+};
+
+/** Produit représentatif d'une catégorie (vignettes) */
+export function coverOf(category: CategorySlug) {
+  return products.find((p) => p.slug === COVERS[category]) ?? productsIn(category)[0];
+}
+
 export function getCategory(slug: string) {
   return categories.find((c) => c.slug === slug);
 }
@@ -33,14 +50,10 @@ export function productsIn(category: CategorySlug) {
 }
 
 export function displayName(p: Product) {
-  const singular =
-    p.category === "buffets-consoles" || p.category === "poufs-tabourets"
-      ? p.description.split(" ")[0]
-      : getCategory(p.category)?.singular ?? "";
-  return `${singular} ${p.name}`;
+  return `${p.type} ${p.name}`;
 }
 
-export const featuredSlugs = ["cmz-022", "cmz-001", "cmz-037", "cmz-034", "cmz-085", "cmz-105", "cmz-061", "cmz-140"];
+export const featuredSlugs = ["cmz-012", "cmz-006", "cmz-040", "cmz-033", "cmz-073", "cmz-100", "cmz-048", "cmz-135"];
 
 export { products };
 

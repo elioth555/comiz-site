@@ -22,8 +22,9 @@ export function ProductVisual({
   size?: "card" | "large" | "thumb";
   eager?: boolean;
 }) {
-  const src = visualUrl(p.slug, finish);
-  const base = visualUrl(p.slug, "origine");
+  // Les photos du catalogue sont déjà propres : seule une finition passe par l'IA
+  const src = finish === "origine" ? p.image : visualUrl(p.slug, finish);
+  const base = p.image;
   const [loaded, setLoaded] = useState<Set<string>>(() => new Set());
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const imgRef = useRef<HTMLImageElement>(null);

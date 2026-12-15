@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { categories, displayName, getProduct, productsIn, whatsappLink } from "@/data/catalog";
+import { categories, coverOf, displayName, getProduct, productsIn, whatsappLink } from "@/data/catalog";
 import { compositions } from "@/data/compositions";
 import type { CategorySlug } from "@/data/types";
 import { finishes, getFinish, hasFinishes } from "./finishes";
@@ -57,7 +57,7 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
 
   useEffect(() => {
     if (!loading) return;
-    const t = setInterval(() => setLine((l) => Math.min(l + 1, LOADING_LINES.length - 1)), 8000);
+    const t = setInterval(() => setLine((l) => Math.min(l + 1, LOADING_LINES.length - 1)), 4500);
     return () => clearInterval(t);
   }, [loading]);
 
@@ -312,7 +312,7 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
             <div className="aspect-[4/3] md:aspect-[16/9] shimmer grid place-items-center">
               <div className="text-center px-6">
                 <p className="font-serif text-2xl text-forest">{LOADING_LINES[line]}</p>
-                <p className="text-xs text-ink/50 mt-2">Environ 30 secondes à 1 minute 30 : l&apos;IA vérifie son propre rendu</p>
+                <p className="text-xs text-ink/50 mt-2">Environ 20 à 40 secondes</p>
               </div>
             </div>
           </div>
@@ -437,7 +437,7 @@ function Picker({ onAdd, onClose, taken }: { onAdd: (items: { slug: string; qty?
                 <p className="text-xs text-cream/70">Des ensembles déjà assortis : canapé, table basse, fauteuil, tapis…</p>
               </button>
               {categories.map((c) => {
-                const cover = productsIn(c.slug)[0];
+                const cover = coverOf(c.slug);
                 return (
                   <button key={c.slug} onClick={() => setTab(c.slug)} className="rounded-2xl bg-white p-2 text-left">
                     <div className="relative aspect-[4/3] rounded-lg overflow-hidden">

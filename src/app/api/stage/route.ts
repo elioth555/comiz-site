@@ -9,10 +9,13 @@ import type { Product } from "@/data/types";
 
 export const maxDuration = 180;
 
-const PLANNER_MODEL = process.env.STAGING_PLANNER_MODEL ?? "google/gemini-3.1-pro-preview";
-const IMAGE_MODEL = process.env.STAGING_IMAGE_MODEL ?? "google/gemini-3-pro-image";
+// Modèles rapides et économiques (≈ 0,08 $ par rendu) ; modifiables par variables d'environnement
+const PLANNER_MODEL = process.env.STAGING_PLANNER_MODEL ?? "google/gemini-3-flash";
+const IMAGE_MODEL = process.env.STAGING_IMAGE_MODEL ?? "google/gemini-3.1-flash-image";
 const CHECK_MODEL = process.env.STAGING_CHECK_MODEL ?? "google/gemini-3-flash";
 const MIN_SCORE = 7;
+/** Une seconde tentative seulement si le rendu est vraiment raté (coût et temps maîtrisés) */
+const RETRY_BELOW = 5;
 const LENGTH_RANGE = 0.35;
 
 const Body = z.object({
@@ -32,14 +35,14 @@ const Body = z.object({
     .max(6),
 });
 
-// Limite simple anti-abus (par instance) : 10 générations / 10 min / IP
+// Limite anti-abus (par instance) : 6 rendus par heure et par visiteur
 const hits = new Map<string, number[]>();
 function rateLimited(ip: string) {
   const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
+  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60 * 60_000);
   recent.push(now);
   hits.set(ip, recent);
-  return recent.length > 10;
+  return recent.length > 6;
 }
 
 const Plan = z.object({
@@ -108,7 +111,7 @@ type Part = { type: "text"; text: string } | { type: "file"; data: string | Buff
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   if (rateLimited(ip)) {
-    return Response.json({ error: "Trop de demandes, réessayez dans quelques minutes." }, { status: 429 });
+    return Response.json({ error: "Vous avez atteint la limite de rendus pour l'instant. Réessayez dans une heure, ou écrivez-nous sur WhatsApp." }, { status: 429 });
   }
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Requête invalide." }, { status: 400 });
@@ -301,7 +304,7 @@ Check: same architecture and framing as image 1, realistic scale versus doors/ce
       if (!img) continue;
       const q = await check(img);
       if (!best || q.score > best.q.score) best = { img, q };
-      if (q.score >= MIN_SCORE) break;
+      if (q.score >= RETRY_BELOW) break;
       fix = q.problems;
     }
     if (!best) {
