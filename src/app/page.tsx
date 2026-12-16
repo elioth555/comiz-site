@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { categories, coverOf, featuredSlugs, getProduct, productsIn, whatsappLink } from "@/data/catalog";
 import { ProductCard } from "@/components/ProductCard";
+import { Hero, HeroSwitcher, HERO_VARIANTS, type HeroVariant } from "@/components/Hero";
 import { ProductVisual } from "@/components/ProductVisual";
 import { founders, realisations } from "@/data/about";
 
@@ -11,39 +12,14 @@ const SERVICE = [
   ["04", "On livre", "Transport, douane et livraison jusqu'à chez vous, en Europe et en Israël."],
 ];
 
-export default function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ fond?: string }> }) {
+  const { fond } = await searchParams;
+  const variant: HeroVariant = HERO_VARIANTS.some((v) => v.id === fond) ? (fond as HeroVariant) : "creme";
   const featured = featuredSlugs.slice(0, 4).map(getProduct).filter((p) => p !== undefined);
-  const hero = getProduct("cmz-012")!;
-  const heroSmall = getProduct("cmz-040")!;
   return (
     <>
-      {/* HERO */}
-      <section className="bg-forest text-cream overflow-hidden">
-        <div className="mx-auto max-w-7xl px-5 pt-12 pb-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
-          <div>
-            <p className="eyebrow text-brass">Mobilier haut de gamme · fabriqué en Chine · sur mesure</p>
-            <h1 className="font-serif text-5xl md:text-7xl leading-[1.02] mt-4">
-              Achetez votre mobilier en Chine. <em className="text-sage">On s&apos;occupe de tout.</em>
-            </h1>
-            <p className="mt-6 text-cream/80 max-w-lg leading-relaxed">
-              Le niveau de finition des grandes marques, au prix de l&apos;atelier. Nous choisissons l&apos;usine, suivons la fabrication,
-              contrôlons la qualité et livrons chez vous. Vous n&apos;avez qu&apos;un seul interlocuteur.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/collection" className="btn-primary !bg-cream !text-forest hover:!bg-sage">Voir la collection</Link>
-              <Link href="/mon-salon" className="btn-ghost text-cream">✦ Essayer chez moi</Link>
-            </div>
-          </div>
-          <div className="relative">
-            <div className="relative aspect-[4/3] rounded-2xl overflow-hidden">
-              <ProductVisual p={hero} size="large" eager />
-            </div>
-            <div className="absolute -bottom-6 -left-4 md:-left-10 w-36 md:w-48 aspect-square rounded-2xl shadow-xl overflow-hidden">
-              <ProductVisual p={heroSmall} size="thumb" eager />
-            </div>
-          </div>
-        </div>
-      </section>
+      <Hero variant={variant} />
+      <HeroSwitcher current={variant} />
 
       {/* CE QUE NOUS FAISONS */}
       <section className="mx-auto max-w-7xl px-5 pt-16">
