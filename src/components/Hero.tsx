@@ -43,7 +43,7 @@ export function Hero({ variant }: { variant: HeroVariant }) {
   const hero = getProduct("cmz-012")!;
   const heroSmall = getProduct("cmz-040")!;
   return (
-    <section style={section} className={`overflow-hidden ${dark ? "text-cream" : "text-ink"}`}>
+    <section style={section} className={`overflow-hidden ${dark ? "text-cream" : "text-ink"} ${variant === "photo" ? "hero-photo" : ""}`}>
       <div className={`mx-auto max-w-7xl px-5 pt-12 pb-16 md:py-24 grid gap-10 items-center ${variant === "photo" ? "md:grid-cols-[1.1fr_1fr] md:min-h-[560px]" : "md:grid-cols-2"}`}>
         <div>
           <p className="eyebrow text-brass">Mobilier haut de gamme · fabriqué en Chine · sur mesure</p>
