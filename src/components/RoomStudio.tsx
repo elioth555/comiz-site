@@ -26,7 +26,7 @@ const LOADING_LINES = [
 
 async function compress(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const max = 1536;
+  const max = 1280; // assez pour l'IA, moins de données envoyées
   const ratio = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * ratio);

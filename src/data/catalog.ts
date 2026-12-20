@@ -57,7 +57,7 @@ export const featuredSlugs = ["cmz-012", "cmz-006", "cmz-040", "cmz-033", "cmz-0
 
 export { products };
 
-export const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "972559755959";
+export const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "33756858035";
 
 export function whatsappLink(text: string) {
   return `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;

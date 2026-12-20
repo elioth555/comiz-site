@@ -12,10 +12,10 @@ export const maxDuration = 180;
 // Modèles rapides et économiques (≈ 0,08 $ par rendu) ; modifiables par variables d'environnement
 const PLANNER_MODEL = process.env.STAGING_PLANNER_MODEL ?? "google/gemini-3-flash";
 const IMAGE_MODEL = process.env.STAGING_IMAGE_MODEL ?? "google/gemini-3.1-flash-image";
-const CHECK_MODEL = process.env.STAGING_CHECK_MODEL ?? "google/gemini-3-flash";
+const CHECK_MODEL = process.env.STAGING_CHECK_MODEL ?? "google/gemini-3.1-flash-lite";
 const MIN_SCORE = 7;
 /** Une seconde tentative seulement si le rendu est vraiment raté (coût et temps maîtrisés) */
-const RETRY_BELOW = 5;
+const RETRY_BELOW = Number(process.env.STAGING_RETRY_BELOW ?? 0); // 0 = jamais de 2e rendu automatique
 const LENGTH_RANGE = 0.35;
 
 const Body = z.object({
@@ -188,6 +188,7 @@ ${rules}`,
 
     const { output: plan } = await generateText({
       model: PLANNER_MODEL,
+      reasoning: "low",
       output: Output.object({ schema: Plan }),
       messages: [{ role: "user", content }],
     });
@@ -274,6 +275,7 @@ Return only the edited photo.`;
       try {
         const { output } = await generateText({
           model: CHECK_MODEL,
+          reasoning: "low",
           output: Output.object({ schema: Check }),
           messages: [
             {
@@ -299,7 +301,7 @@ Check: same architecture and framing as image 1, realistic scale versus doors/ce
 
     let best: { img: { base64: string; mediaType: string }; q: z.infer<typeof Check> } | null = null;
     let fix: string | undefined;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < (RETRY_BELOW > 0 ? 2 : 1); attempt++) {
       const img = await render(fix);
       if (!img) continue;
       const q = await check(img);

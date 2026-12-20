@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { categories, coverOf, featuredSlugs, getProduct, productsIn, whatsappLink } from "@/data/catalog";
 import { ProductCard } from "@/components/ProductCard";
-import { Hero, HeroSwitcher, HERO_VARIANTS, type HeroVariant } from "@/components/Hero";
+import { Hero, type HeroVariant } from "@/components/Hero";
 import { ProductVisual } from "@/components/ProductVisual";
 import { founders, realisations } from "@/data/about";
 
@@ -12,14 +12,14 @@ const SERVICE = [
   ["04", "On livre", "Transport, douane et livraison jusqu'à chez vous, en Europe et en Israël."],
 ];
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ fond?: string }> }) {
-  const { fond } = await searchParams;
-  const variant: HeroVariant = HERO_VARIANTS.some((v) => v.id === fond) ? (fond as HeroVariant) : "creme";
+/** Fond de l'accueil. Pour revenir à l'ancienne version : "vert" (autres options : "degrade", "photo") */
+const HERO_VARIANT: HeroVariant = "creme";
+
+export default function Home() {
   const featured = featuredSlugs.slice(0, 4).map(getProduct).filter((p) => p !== undefined);
   return (
     <>
-      <Hero variant={variant} />
-      <HeroSwitcher current={variant} />
+      <Hero variant={HERO_VARIANT} />
 
       {/* CE QUE NOUS FAISONS */}
       <section className="mx-auto max-w-7xl px-5 pt-16">
