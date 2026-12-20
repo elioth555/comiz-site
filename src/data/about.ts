@@ -1,14 +1,14 @@
 /** Contenus repris de comizglobal.com (réalisations, fondateurs, engagements) */
 
 export const realisations = [
-  { src: "https://www.comizglobal.com/img/paris-velvet.jpg", title: "Velours et marbre", place: "Appartement, Paris" },
-  { src: "https://www.comizglobal.com/img/travertine.jpg", title: "Travertin et laiton", place: "Séjour" },
-  { src: "https://www.comizglobal.com/img/dining-terrace.jpg", title: "Salle à manger", place: "Terrasse couverte" },
-  { src: "https://www.comizglobal.com/img/loft.jpg", title: "Loft", place: "Projet complet" },
-  { src: "https://www.comizglobal.com/img/living-sea.jpg", title: "Bouclette et chêne", place: "Vue mer" },
-  { src: "https://www.comizglobal.com/img/peacock.jpg", title: "Pièce signature Paon", place: "Sur mesure" },
-  { src: "https://www.comizglobal.com/img/dining-walnut.jpg", title: "Noyer et pierre", place: "Salle à manger" },
-  { src: "https://www.comizglobal.com/img/oak-tables.jpg", title: "Chêne et bronze", place: "Tables basses" },
+  { src: "/realisations/paris-velvet.jpg", title: "Velours et marbre", place: "Appartement, Paris" },
+  { src: "/realisations/travertine.jpg", title: "Travertin et laiton", place: "Séjour" },
+  { src: "/realisations/dining-terrace.jpg", title: "Salle à manger", place: "Terrasse couverte" },
+  { src: "/realisations/loft.jpg", title: "Loft", place: "Projet complet" },
+  { src: "/realisations/living-sea.jpg", title: "Bouclette et chêne", place: "Vue mer" },
+  { src: "/realisations/peacock.jpg", title: "Pièce signature Paon", place: "Sur mesure" },
+  { src: "/realisations/dining-walnut.jpg", title: "Noyer et pierre", place: "Salle à manger" },
+  { src: "/realisations/oak-tables.jpg", title: "Chêne et bronze", place: "Tables basses" },
 ];
 
 export const founders = [

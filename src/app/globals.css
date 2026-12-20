@@ -80,6 +80,6 @@ input[type="range"] {
 @media (max-width: 767px) {
   .hero-photo {
     background-image: linear-gradient(180deg, rgba(246, 243, 236, 0.96) 0%, rgba(246, 243, 236, 0.9) 65%, rgba(246, 243, 236, 0.55) 100%),
-      url(https://www.comizglobal.com/img/living-sea.jpg) !important;
+      url(/realisations/living-sea.jpg) !important;
   }
 }

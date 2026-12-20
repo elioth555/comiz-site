@@ -30,7 +30,7 @@ const STYLES: Record<HeroVariant, { section: React.CSSProperties; dark: boolean 
   photo: {
     section: {
       backgroundImage:
-        "linear-gradient(90deg, rgba(246,243,236,0.97) 0%, rgba(246,243,236,0.9) 38%, rgba(246,243,236,0.2) 70%, rgba(246,243,236,0) 100%), url(https://www.comizglobal.com/img/living-sea.jpg)",
+        "linear-gradient(90deg, rgba(246,243,236,0.97) 0%, rgba(246,243,236,0.9) 38%, rgba(246,243,236,0.2) 70%, rgba(246,243,236,0) 100%), url(/realisations/living-sea.jpg)",
       backgroundSize: "cover",
       backgroundPosition: "center 60%",
     },
