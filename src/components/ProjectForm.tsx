@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { displayName, getProduct, whatsappLink } from "@/data/catalog";
 import { getFinish } from "./finishes";
 import { ProductVisual } from "./ProductVisual";
+import { CatalogPicker } from "./CatalogPicker";
 
 export type ProjectType = "meuble" | "piece" | "logement";
 export type FormItem = { ref: string; w?: string; finish?: string; qty?: string; note?: string };
@@ -81,8 +82,24 @@ export function ProjectForm({
   const [fileError, setFileError] = useState<string | null>(null);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [summary, setSummary] = useState("");
+  const [picker, setPicker] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  function addFromCatalog(list: { slug: string; qty?: number }[]) {
+    setItems((cur) => {
+      const next = [...cur];
+      for (const { slug, qty } of list) {
+        const p = getProduct(slug);
+        if (!p || next.some((x) => x.ref === p.ref) || next.length >= 12) continue;
+        next.push({ ref: p.ref, w: String(p.dims.w), qty: String(qty ?? (p.category === "chaises" ? 4 : 1)) });
+      }
+      return next;
+    });
+    if (list.length > 1 && type === "meuble") setType("piece");
+    if (niveau === "a-definir") setNiveau("standard");
+    setPicker(false);
+  }
 
   const totalSize = useMemo(() => files.reduce((s, f) => s + f.size, 0), [files]);
 
@@ -207,9 +224,14 @@ export function ProjectForm({
       </fieldset>
 
       {/* MEUBLES PRÉREMPLIS */}
-      {items.length > 0 && (
+      {(niveau !== "sur-mesure" || items.length > 0) && (
         <fieldset>
-          <legend className="font-serif text-2xl">Meubles concernés</legend>
+          <legend className="font-serif text-2xl">Meubles du catalogue</legend>
+          <p className="text-sm text-ink/60 mt-1">
+            {items.length === 0
+              ? "Ajoutez les modèles qui vous intéressent, ou passez cette étape si vous préférez simplement décrire votre besoin."
+              : "Précisez vos modifications pour chaque modèle."}
+          </p>
           <div className="mt-4 space-y-3">
             {items.map((it, i) => {
               const p = getProduct(it.ref.toLowerCase());
@@ -245,7 +267,10 @@ export function ProjectForm({
               );
             })}
           </div>
-          <p className="text-[11px] text-ink/50 mt-2">Les options de personnalisation sont confirmées avec vous au moment du devis.</p>
+          <button type="button" onClick={() => setPicker(true)} className="mt-3 w-full rounded-2xl border-2 border-dashed border-forest/25 bg-white py-4 text-forest text-sm font-medium">
+            + {items.length ? "Ajouter un autre meuble" : "Choisir un meuble du catalogue"}
+          </button>
+          {items.length > 0 && <p className="text-[11px] text-ink/50 mt-2">Les options de personnalisation sont confirmées avec vous au moment du devis.</p>}
         </fieldset>
       )}
 
@@ -355,6 +380,8 @@ export function ProjectForm({
           {files.length > 0 && <p className="text-[11px] text-ink/50 mt-2">Pensez à joindre vos fichiers dans le message.</p>}
         </div>
       )}
+
+      {picker && <CatalogPicker onAdd={addFromCatalog} onClose={() => setPicker(false)} taken={items.map((i) => i.ref.toLowerCase())} showCompos={type !== "meuble"} />}
 
       <button type="submit" disabled={sending || totalSize > MAX_TOTAL} className="btn-primary w-full !py-4 !text-base">
         {sending ? "Envoi en cours…" : "Envoyer ma demande"}

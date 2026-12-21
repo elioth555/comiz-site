@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Dims, Product } from "@/data/types";
-import { getFinish, visualUrl } from "./finishes";
+import { visualUrl } from "./finishes";
 
 /**
- * Photo produit nettoyée (sans texte fournisseur) + finition appliquée,
- * avec la référence CoMiz en haut à gauche et les dimensions en bas à droite.
- * Pendant le rendu d'une nouvelle finition, un aperçu teinté instantané s'affiche.
+ * Photo produit + finition appliquée, avec la référence CoMiz en haut à gauche
+ * et les dimensions en bas à droite.
+ * Pendant le rendu d'une nouvelle finition, la dernière image affichée reste visible
+ * (légèrement estompée) jusqu'à ce que la nouvelle soit prête : pas d'aperçu approximatif.
  */
 export function ProductVisual({
   p,
@@ -22,44 +23,38 @@ export function ProductVisual({
   size?: "card" | "large" | "thumb";
   eager?: boolean;
 }) {
-  // Les photos du catalogue sont déjà propres : seule une finition passe par l'IA
   const src = finish === "origine" ? p.image : visualUrl(p.slug, finish);
-  const base = p.image;
-  const [loaded, setLoaded] = useState<Set<string>>(() => new Set());
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const shown = failed.has(src) ? p.image : src;
+  const [ready, setReady] = useState<string | null>(null);
+  const [prev, setPrev] = useState<string | null>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const d = dims ?? p.dims;
   const isRug = p.category === "tapis";
+  const loaded = ready === shown;
 
-  const shown = failed.has(src) ? p.image : src;
-  const ready = loaded.has(shown);
-  const baseReady = loaded.has(base) || loaded.has(p.image);
-  const tint = finish !== "origine" ? getFinish(finish).color : null;
-
-  const markLoaded = (u: string) => setLoaded((s) => (s.has(u) ? s : new Set(s).add(u)));
+  function onLoad() {
+    setReady(shown);
+    setPrev(shown);
+  }
 
   // Image déjà en cache avant l'hydratation
   useEffect(() => {
     const el = imgRef.current;
-    if (el?.complete && el.naturalWidth > 0) markLoaded(shown);
+    if (el?.complete && el.naturalWidth > 0) {
+      setReady(shown);
+      setPrev(shown);
+    }
   }, [shown]);
+
+  const pad = size === "thumb" ? "p-1" : "p-4";
 
   return (
     <div className="absolute inset-0 bg-white">
-      {/* Image de base (finition d'origine) : aperçu instantané teinté pendant le rendu */}
-      {!ready && shown !== base && (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={failed.has(base) ? p.image : base}
-            alt=""
-            aria-hidden
-            onLoad={() => markLoaded(base)}
-            onError={() => setFailed((s) => new Set(s).add(base))}
-            className={`absolute inset-0 h-full w-full object-contain ${size === "thumb" ? "p-1" : "p-4"}`}
-          />
-          {tint && <div className="absolute inset-0 pointer-events-none" style={{ background: tint, mixBlendMode: "color", opacity: 0.85 }} />}
-        </>
+      {/* Dernière image validée, gardée à l'écran pendant le chargement de la nouvelle */}
+      {!loaded && prev && prev !== shown && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={prev} alt="" aria-hidden className={`absolute inset-0 h-full w-full object-contain ${pad} opacity-50 blur-[1px] transition`} />
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -68,15 +63,18 @@ export function ProductVisual({
         src={shown}
         alt={p.description}
         loading={eager ? "eager" : "lazy"}
-        onLoad={() => markLoaded(shown)}
+        onLoad={onLoad}
         onError={() => setFailed((s) => new Set(s).add(src))}
-        className={`absolute inset-0 h-full w-full object-contain ${size === "thumb" ? "p-1" : "p-4"} transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 h-full w-full object-contain ${pad} transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
       />
-      {!ready && (shown === base || !baseReady) && <div className="absolute inset-0 shimmer" />}
-      {!ready && size === "large" && finish !== "origine" && (
-        <p className="absolute top-3 left-1/2 -translate-x-1/2 text-xs text-forest bg-cream/90 rounded-full px-3 py-1 whitespace-nowrap">
-          Aperçu rapide · rendu de la finition en cours…
-        </p>
+      {!loaded && !prev && <div className="absolute inset-0 shimmer" />}
+      {!loaded && prev && size !== "thumb" && (
+        <div className="absolute inset-0 grid place-items-center pointer-events-none">
+          <p className="flex items-center gap-2 text-sm text-forest bg-cream/95 rounded-full px-4 py-2 shadow">
+            <span className="h-3.5 w-3.5 rounded-full border-2 border-forest/30 border-t-forest animate-spin" />
+            Application de la finition…
+          </p>
+        </div>
       )}
       {size !== "thumb" && (
         <>
