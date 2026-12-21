@@ -28,9 +28,8 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
   const max = Math.round((p.dims.w * (1 + RANGE)) / 5) * 5;
 
   const tryHref = `/mon-salon?p=${p.slug}&w=${w}&f=${finish}`;
-  const quote = whatsappLink(
-    `Bonjour CoMiz, je suis intéressé(e) par ${title} (réf. ${p.ref}).\nDimensions : L ${w} × P ${p.dims.d}${isRug ? "" : ` × H ${p.dims.h}`} cm${withFinish ? `\nFinition : ${finishLabel}` : ""}\nPouvez-vous m'envoyer un devis ?`
-  );
+  const quoteHref = `/projet?type=meuble&ref=${p.ref}&w=${w}${withFinish && finish !== "origine" ? `&f=${finish}` : ""}`;
+  const question = whatsappLink(`Bonjour CoMiz, j'ai une question sur ${title} (réf. ${p.ref}).`);
 
   return (
     <div className="grid md:grid-cols-[1.4fr_1fr] gap-8 md:gap-12">
@@ -57,13 +56,17 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
       </div>
 
       <div>
-        <p className="eyebrow text-forest">{p.ref} · Fabriqué sur mesure</p>
+        <p className="eyebrow text-forest">{p.ref} · Personnalisable</p>
         <h1 className="font-serif text-4xl md:text-5xl mt-2 leading-tight">{title}</h1>
         <p className="text-ink/70 mt-3">{p.description}.</p>
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="rounded-full bg-sage text-forest px-4 py-1.5 text-sm font-medium">Sur devis</span>
+          <Link href={quoteHref} className="text-sm underline underline-offset-4 text-forest">Demander un devis</Link>
+        </div>
 
         <div className="mt-8 rounded-2xl bg-white p-5">
           <div className="flex items-baseline justify-between">
-            <p className="font-medium">Longueur</p>
+            <p className="font-medium">Longueur souhaitée</p>
             <p className="font-serif text-2xl tabular-nums">{w} cm</p>
           </div>
           <input type="range" min={min} max={max} step={5} value={w} onChange={(e) => setW(Number(e.target.value))} className="w-full mt-2" />
@@ -85,13 +88,13 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
             </div>
           )}
           <p className="text-[11px] text-ink/50 mt-3">
-            * {p.onRequest ? "Dimensions communiquées sur demande ; valeurs affichées à titre indicatif." : "Dimensions indicatives, validées avec vous avant fabrication."}
+            * {p.onRequest ? "Dimensions communiquées sur demande ; valeurs affichées à titre indicatif." : "Dimensions indicatives."} Toute dimension différente de la taille standard est étudiée au devis.
           </p>
         </div>
 
         {withFinish && (
           <div className="mt-4 rounded-2xl bg-white p-5">
-            <p className="font-medium">Finition <span className="text-ink/50 font-normal">· {finishLabel}</span></p>
+            <p className="font-medium">Exemples de finitions <span className="text-ink/50 font-normal">· {finishLabel}</span></p>
             <div className="mt-3 flex flex-wrap gap-2.5">
               {finishes.map((f) => (
                 <button
@@ -104,18 +107,23 @@ export function ProductConfigurator({ p, title }: { p: Product; title: string })
                 />
               ))}
             </div>
+            <p className="text-[11px] text-ink/50 mt-3">* Tissus, cuirs et coloris disponibles pour ce modèle confirmés au devis, échantillons sur demande.</p>
           </div>
         )}
 
         <div className="mt-6 flex flex-col gap-3">
-          <Link href={tryHref} className="btn-primary">✦ Voir dans mon salon</Link>
-          <a href={quote} target="_blank" rel="noreferrer" className="btn-ghost text-forest">Demander un devis sur WhatsApp</a>
+          <Link href={quoteHref} className="btn-primary">Demander un devis</Link>
+          <Link href={tryHref} className="btn-ghost text-forest">✦ Simuler dans ma pièce</Link>
         </div>
+        <p className="text-xs text-ink/55 mt-3 text-center">Votre devis tient compte des dimensions, des finitions et du lieu de livraison.</p>
         <ul className="mt-6 text-sm text-ink/65 space-y-1.5">
-          <li>· Prix d&apos;atelier, sans intermédiaire</li>
-          <li>· Dimensions, tissus et finitions sur mesure</li>
-          <li>· Livraison France, Espagne, Israël et toute l&apos;Europe</li>
+          <li>· Dimensions, tissus et finitions adaptés à votre intérieur</li>
+          <li>· Atelier sélectionné, fabrication suivie, contrôle avant expédition</li>
+          <li>· Livraison en France, en Israël, en Espagne et dans toute l&apos;Europe</li>
         </ul>
+        <p className="text-sm mt-4">
+          Une question ? <a href={question} target="_blank" rel="noreferrer" className="underline text-forest">Écrivez-nous sur WhatsApp</a>
+        </p>
       </div>
     </div>
   );

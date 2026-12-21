@@ -46,24 +46,23 @@ export function Hero({ variant }: { variant: HeroVariant }) {
     <section style={section} className={`overflow-hidden ${dark ? "text-cream" : "text-ink"} ${variant === "photo" ? "hero-photo" : ""}`}>
       <div className={`mx-auto max-w-7xl px-5 pt-12 pb-16 md:py-24 grid gap-10 items-center ${variant === "photo" ? "md:grid-cols-[1.1fr_1fr] md:min-h-[560px]" : "md:grid-cols-2"}`}>
         <div>
-          <p className="eyebrow text-brass">Mobilier haut de gamme · fabriqué en Chine · sur mesure</p>
+          <p className="eyebrow text-brass">Mobilier personnalisable · aménagement d&apos;intérieur</p>
           <h1 className={`font-serif text-5xl md:text-7xl leading-[1.02] mt-4 ${dark ? "" : "text-forest"}`}>
-            Achetez votre mobilier en Chine. <em className={dark ? "text-sage" : "text-forest-soft"}>On s&apos;occupe de tout.</em>
+            Votre intérieur, <em className={dark ? "text-sage" : "text-forest-soft"}>aménagé sur mesure</em>
           </h1>
           <p className={`mt-6 max-w-lg leading-relaxed ${dark ? "text-cream/80" : "text-ink/70"}`}>
-            Le niveau de finition des grandes marques, au prix de l&apos;atelier. Nous choisissons l&apos;usine, suivons la fabrication,
-            contrôlons la qualité et livrons chez vous. Vous n&apos;avez qu&apos;un seul interlocuteur.
+            Choisissez vos meubles, adaptez les dimensions et les finitions, ou confiez-nous l&apos;aménagement d&apos;une pièce entière. CoMiz vous accompagne de la conception à la livraison.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             {dark ? (
               <>
-                <Link href="/collection" className="btn-primary !bg-cream !text-forest hover:!bg-sage">Voir la collection</Link>
-                <Link href="/mon-salon" className="btn-ghost text-cream">✦ Essayer chez moi</Link>
+                <Link href="/projet" className="btn-primary !bg-cream !text-forest hover:!bg-sage">Créer mon projet</Link>
+                <Link href="/collection" className="btn-ghost text-cream">Découvrir la collection</Link>
               </>
             ) : (
               <>
-                <Link href="/collection" className="btn-primary">Voir la collection</Link>
-                <Link href="/mon-salon" className="btn-ghost text-forest">✦ Essayer chez moi</Link>
+                <Link href="/projet" className="btn-primary">Créer mon projet</Link>
+                <Link href="/collection" className="btn-ghost text-forest">Découvrir la collection</Link>
               </>
             )}
           </div>

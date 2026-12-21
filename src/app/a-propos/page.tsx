@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { founders, realisations } from "@/data/about";
+import { founders, publicRealisations as realisations } from "@/data/about";
 import { whatsappLink } from "@/data/catalog";
 
 export const metadata = { title: "À propos — CoMiz Furniture Supply" };
@@ -15,15 +15,15 @@ export default function AboutPage() {
           </h1>
           <p className="mt-6 text-cream/75 max-w-2xl leading-relaxed text-lg">
             Vous nous confiez une idée, une référence ou un projet entier. Nous trouvons l&apos;atelier, suivons la fabrication
-            et livrons jusqu&apos;à chez vous ou jusqu&apos;au chantier. Une qualité digne des grandes maisons, à un prix d&apos;atelier.
+            et livrons jusqu&apos;à chez vous ou jusqu&apos;au chantier. Design, personnalisation et sélection des matériaux, avec un seul interlocuteur.
           </p>
         </div>
       </section>
 
       {/* CIRCUIT */}
       <section className="mx-auto max-w-5xl px-5 pt-16">
-        <p className="eyebrow text-forest">Pourquoi nos prix sont différents</p>
-        <h2 className="font-serif text-4xl mt-2">Vous payez la fabrication. Pas les intermédiaires.</h2>
+        <p className="eyebrow text-forest">Un accès direct aux ateliers</p>
+        <h2 className="font-serif text-4xl mt-2">Moins d&apos;intermédiaires, plus de maîtrise.</h2>
         <div className="mt-8 grid md:grid-cols-2 gap-4">
           <div className="rounded-2xl bg-white p-6">
             <p className="text-sm text-ink/55">Circuit classique</p>
@@ -35,7 +35,7 @@ export default function AboutPage() {
                 </span>
               ))}
             </p>
-            <p className="text-sm text-ink/60 mt-4">Chaque étape ajoute sa marge au prix final.</p>
+            <p className="text-sm text-ink/60 mt-4">Chaque étape ajoute un intermédiaire entre vous et l&apos;atelier.</p>
           </div>
           <div className="rounded-2xl bg-sage p-6">
             <p className="text-sm text-forest">Avec CoMiz</p>
@@ -47,7 +47,7 @@ export default function AboutPage() {
                 </span>
               ))}
             </p>
-            <p className="text-sm text-ink/70 mt-4">La même finition, sans les marges intermédiaires. Devis établi pièce par pièce.</p>
+            <p className="text-sm text-ink/70 mt-4">Un suivi direct de l&apos;atelier jusqu&apos;à chez vous. Devis établi pièce par pièce.</p>
           </div>
         </div>
         <div className="mt-8 grid sm:grid-cols-3 gap-4">
@@ -87,6 +87,8 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {realisations.length > 0 && (
+        <>
       {/* RÉALISATIONS */}
       <section className="mx-auto max-w-6xl px-5 pt-16">
         <p className="eyebrow text-forest">Réalisations</p>
@@ -104,6 +106,9 @@ export default function AboutPage() {
           ))}
         </div>
       </section>
+
+        </>
+      )}
 
       {/* POUR QUI + PROCESS */}
       <section className="mx-auto max-w-5xl px-5 pt-16 grid md:grid-cols-2 gap-6">

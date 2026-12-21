@@ -1,65 +1,39 @@
 import Link from "next/link";
-import { categories, coverOf, featuredSlugs, getProduct, productsIn, whatsappLink } from "@/data/catalog";
-import { ProductCard } from "@/components/ProductCard";
+import { categories, coverOf, getProduct } from "@/data/catalog";
+import { compositions } from "@/data/compositions";
 import { Hero, type HeroVariant } from "@/components/Hero";
 import { ProductVisual } from "@/components/ProductVisual";
-import { founders, realisations } from "@/data/about";
-
-const SERVICE = [
-  ["01", "On sélectionne", "Les meilleurs ateliers de mobilier en Chine, que nous connaissons et visitons."],
-  ["02", "On fabrique sur mesure", "Dimensions, tissus, finitions : chaque pièce est faite pour votre intérieur."],
-  ["03", "On contrôle", "Suivi de production et contrôle qualité avant le départ de l'usine."],
-  ["04", "On livre", "Transport, douane et livraison jusqu'à chez vous, en Europe et en Israël."],
-];
+import { ContactBand, OfferLevels, TrustSection } from "@/components/Sections";
 
 /** Fond de l'accueil. Pour revenir à l'ancienne version : "vert" (autres options : "degrade", "photo") */
 const HERO_VARIANT: HeroVariant = "creme";
 
+const ROOMS = [
+  { title: "Salon", compo: "riviera", text: "Canapé, table basse, fauteuils et tapis assortis." },
+  { title: "Salle à manger", compo: "travertin", text: "Table et chaises à la bonne taille pour votre espace." },
+  { title: "Chambre", compo: "nuage", text: "Lit, chevets et tapis dans une même harmonie." },
+];
+
+const ACCOMPAGNEMENT = [
+  ["Sélection des ateliers", "Nous choisissons l'atelier adapté à chaque pièce, parmi les fabricants que nous qualifions sur place en Chine."],
+  ["Validation des finitions", "Tissus, bois, pierres et coloris validés avec vous avant fabrication."],
+  ["Suivi de fabrication", "Un seul interlocuteur qui suit la production et vous tient informé."],
+  ["Contrôle avant expédition", "Les pièces sont vérifiées avant leur départ, puis livrées jusqu'à chez vous."],
+];
+
 export default function Home() {
-  const featured = featuredSlugs.slice(0, 4).map(getProduct).filter((p) => p !== undefined);
   return (
     <>
       <Hero variant={HERO_VARIANT} />
 
-      {/* CE QUE NOUS FAISONS */}
+      {/* TROIS FAÇONS D'ACHETER */}
       <section className="mx-auto max-w-7xl px-5 pt-16">
-        <p className="eyebrow text-forest">Notre service</p>
-        <h2 className="font-serif text-4xl mt-2">De l&apos;usine à votre salon, sans intermédiaire</h2>
-        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
-          {SERVICE.map(([n, t, d]) => (
-            <div key={n} className="rounded-2xl bg-white p-5">
-              <p className="font-serif text-brass text-2xl">{n}</p>
-              <p className="font-serif text-xl mt-1 leading-tight">{t}</p>
-              <p className="text-sm text-ink/65 mt-1.5 leading-relaxed">{d}</p>
-            </div>
-          ))}
+        <p className="eyebrow text-forest">Trois façons de choisir</p>
+        <h2 className="font-serif text-4xl mt-2">Du catalogue au sur-mesure</h2>
+        <div className="mt-8">
+          <OfferLevels />
         </div>
-      </section>
-
-      {/* STUDIO IA */}
-      <section className="mx-auto max-w-7xl px-5 pt-16">
-        <div className="rounded-3xl bg-sage p-7 md:p-10 grid md:grid-cols-[1.4fr_1fr] gap-6 items-center">
-          <div>
-            <p className="eyebrow text-forest">✦ Essayez avant d&apos;acheter</p>
-            <h2 className="font-serif text-4xl mt-2">Photographiez votre pièce, voyez nos meubles dedans.</h2>
-            <p className="text-ink/70 mt-3">Notre IA mesure l&apos;espace, lit les couleurs et installe les meubles à la bonne échelle, en quelques secondes.</p>
-          </div>
-          <div className="md:text-right">
-            <Link href="/mon-salon" className="btn-primary">✦ Essayer avec une photo</Link>
-          </div>
-        </div>
-      </section>
-
-      {/* COLLECTION */}
-      <section className="mx-auto max-w-7xl px-5 pt-16">
-        <div className="flex items-end justify-between">
-          <div>
-            <p className="eyebrow text-forest">Collection 2026 / 2027</p>
-            <h2 className="font-serif text-4xl mt-2">Choisissez, ajustez, on fabrique</h2>
-          </div>
-          <Link href="/collection" className="hidden sm:inline text-sm underline underline-offset-4">Tout voir</Link>
-        </div>
-        <div className="mt-8 grid grid-cols-3 md:grid-cols-9 gap-3">
+        <div className="mt-6 grid grid-cols-3 md:grid-cols-9 gap-3">
           {categories.map((c) => (
             <Link key={c.slug} href={`/collection/${c.slug}`} className="rounded-2xl bg-white p-2">
               <div className="relative aspect-square rounded-xl overflow-hidden">
@@ -69,50 +43,79 @@ export default function Home() {
             </Link>
           ))}
         </div>
-        <div className="mt-10 grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-8">
-          {featured.map((p) => <ProductCard key={p.slug} p={p} />)}
-        </div>
       </section>
 
-      {/* CONFIANCE */}
+      {/* PROJETS D'AMÉNAGEMENT */}
       <section className="mx-auto max-w-7xl px-5 pt-20">
-        <p className="eyebrow text-forest">Ils nous ont fait confiance</p>
-        <h2 className="font-serif text-4xl mt-2">Des appartements déjà meublés par CoMiz</h2>
-        <div className="mt-8 grid grid-cols-2 md:grid-cols-4 gap-3">
-          {realisations.slice(0, 4).map((r) => (
-            <figure key={r.src} className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-sand">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={r.src} alt={r.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-              <figcaption className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/60 to-transparent text-cream font-serif text-lg">{r.title}</figcaption>
-            </figure>
-          ))}
-        </div>
-
-        <div className="mt-10 rounded-3xl bg-forest text-cream p-7 md:p-12 grid md:grid-cols-[1.3fr_1fr] gap-8 items-center">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow text-brass">Qui sommes-nous</p>
-            <h2 className="font-serif text-4xl mt-2">Deux fondateurs, joignables à chaque étape.</h2>
-            <p className="mt-4 text-cream/75 leading-relaxed">
-              Elioth Mizrahi et Joseph Cohen suivent personnellement chaque projet, du premier message à la livraison.
-              Bureau à Dubaï, projets en France, en Espagne, en Israël et dans toute l&apos;Europe. Devis gratuit, pièce par pièce.
+            <p className="eyebrow text-forest">Projets d&apos;aménagement</p>
+            <h2 className="font-serif text-4xl mt-2">Une pièce ou un logement complet</h2>
+            <p className="text-ink/70 mt-2 max-w-2xl">
+              Nous composons un ensemble cohérent, à vos dimensions et dans vos couleurs, puis nous gérons la fabrication et la livraison de toutes les pièces.
             </p>
-            <div className="mt-6 flex flex-wrap gap-4">
-              {founders.map((f) => (
-                <div key={f.name} className="flex items-center gap-2">
-                  <span className="h-10 w-10 rounded-full bg-cream text-forest grid place-items-center font-serif">{f.initials}</span>
-                  <span className="text-sm leading-tight">{f.name}<br /><span className="text-cream/60 text-xs">{f.role}</span></span>
-                </div>
-              ))}
-            </div>
           </div>
-          <div className="flex flex-col gap-3">
-            <a href={whatsappLink("Bonjour CoMiz, j'aimerais parler de mon projet.")} target="_blank" rel="noreferrer" className="btn-primary !bg-cream !text-forest">
-              Demander un devis sur WhatsApp
-            </a>
-            <Link href="/a-propos" className="btn-ghost text-cream">En savoir plus sur nous</Link>
+          <Link href="/projet?type=logement" className="btn-ghost text-forest">Meubler un logement complet</Link>
+        </div>
+        <div className="mt-8 grid md:grid-cols-3 gap-4">
+          {ROOMS.map((r) => {
+            const compo = compositions.find((c) => c.id === r.compo)!;
+            return (
+              <Link key={r.title} href="/projet?type=piece" className="group rounded-2xl bg-white p-3">
+                <div className="grid grid-cols-2 gap-1.5">
+                  {compo.items.slice(0, 2).map((i) => (
+                    <div key={i.slug} className="relative aspect-[4/3] rounded-lg overflow-hidden">
+                      <ProductVisual p={getProduct(i.slug)!} size="thumb" />
+                    </div>
+                  ))}
+                </div>
+                <div className="px-2 pt-3 pb-1">
+                  <p className="font-serif text-2xl">{r.title}</p>
+                  <p className="text-sm text-ink/65">{r.text}</p>
+                  <p className="text-sm text-forest mt-2 group-hover:underline">Aménager cette pièce →</p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ACCOMPAGNEMENT */}
+      <section className="mx-auto max-w-7xl px-5 pt-20">
+        <div className="rounded-3xl bg-white p-7 md:p-12">
+          <p className="eyebrow text-forest">L&apos;accompagnement CoMiz</p>
+          <h2 className="font-serif text-4xl mt-2">De la conception à la livraison</h2>
+          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {ACCOMPAGNEMENT.map(([t, d], i) => (
+              <div key={t}>
+                <p className="font-serif text-brass text-2xl">0{i + 1}</p>
+                <p className="font-serif text-xl mt-1">{t}</p>
+                <p className="text-sm text-ink/65 mt-1.5 leading-relaxed">{d}</p>
+              </div>
+            ))}
+          </div>
+          <Link href="/comment-ca-marche" className="mt-8 inline-block text-sm font-medium text-forest underline underline-offset-4">Comment ça marche →</Link>
+        </div>
+      </section>
+
+      {/* SIMULATION IA */}
+      <section className="mx-auto max-w-7xl px-5 pt-16">
+        <div className="rounded-3xl bg-sage p-7 md:p-10 grid md:grid-cols-[1.4fr_1fr] gap-6 items-center">
+          <div>
+            <p className="eyebrow text-forest">✦ Simulation d&apos;aménagement</p>
+            <h2 className="font-serif text-4xl mt-2">Projetez nos meubles dans votre pièce</h2>
+            <p className="text-ink/70 mt-3">
+              Prenez votre pièce en photo : notre IA propose une mise en situation à l&apos;échelle. Une base pour en parler ensemble, les détails sont confirmés au devis.
+            </p>
+          </div>
+          <div className="md:text-right">
+            <Link href="/mon-salon" className="btn-primary">✦ Simuler dans ma pièce</Link>
           </div>
         </div>
       </section>
+
+      <TrustSection />
+      <ContactBand />
     </>
   );
 }

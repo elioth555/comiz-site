@@ -12,6 +12,7 @@ export function ProductCard({ p }: { p: Product }) {
       <div className="mt-3">
         <p className="font-serif text-lg leading-tight">{displayName(p)}</p>
         <p className="text-xs text-ink/60 mt-0.5 line-clamp-1">{p.description}</p>
+        <p className="text-[11px] text-forest mt-1">Sur devis · personnalisable</p>
       </div>
     </Link>
   );

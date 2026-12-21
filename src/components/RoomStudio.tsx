@@ -135,7 +135,7 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-10">
-      <p className="eyebrow text-forest">✦ Studio IA CoMiz</p>
+      <p className="eyebrow text-forest">✦ Simulation d&apos;aménagement</p>
       <h1 className="font-serif text-4xl md:text-6xl mt-2 leading-tight">Essayez nos meubles dans votre pièce</h1>
       <p className="text-ink/65 mt-3 max-w-2xl">
         Prenez votre pièce en photo. Notre IA analyse l&apos;espace, la lumière et les couleurs, puis installe les meubles à la bonne échelle.
@@ -330,14 +330,23 @@ export function RoomStudio({ initial }: { initial?: Sel }) {
             )}
             <BeforeAfter before={room} after={result.image} />
             <p className="text-[11px] text-ink/50 mt-2">
-              * Simulation générée par IA, à titre indicatif : proportions, coloris et matières peuvent différer du produit réel. Chaque détail est validé avec vous avant fabrication.
+              * Simulation d&apos;aménagement générée par IA, à titre indicatif. Les dimensions, matériaux, coûts et possibilités de fabrication sont confirmés par CoMiz au moment du devis.
             </p>
 
             <div className="mt-6 grid sm:grid-cols-3 gap-3">
-              <a href={whatsappLink(waText)} target="_blank" rel="noreferrer" className="btn-primary">Je veux cette ambiance</a>
+              <Link
+                href={`/projet?type=piece&source=simulation&items=${result.items.map((i) => `${getProduct(i.slug)!.ref}:${i.w}:${hasFinishes(getProduct(i.slug)!.category) ? i.finish : ""}:${i.qty}`).join(",")}`}
+                className="btn-primary"
+              >
+                Demander un devis pour ce projet
+              </Link>
               <button onClick={generate} className="btn-ghost text-forest">Générer une autre version</button>
               <a href={result.image} download="mon-interieur-comiz.png" className="btn-ghost text-forest">Télécharger l&apos;image</a>
             </div>
+            <p className="text-sm mt-3">
+              Une question sur cette composition ?{" "}
+              <a href={whatsappLink(waText)} target="_blank" rel="noreferrer" className="underline text-forest">Envoyez-la sur WhatsApp</a>
+            </p>
 
             <div className="mt-10 grid sm:grid-cols-2 md:grid-cols-3 gap-4">
               {result.items.map((i) => {

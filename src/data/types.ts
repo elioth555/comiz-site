@@ -25,6 +25,11 @@ export type Product = {
   sizes: string[];
   /** Dimensions communiquées sur demande */
   onRequest?: boolean;
+  /**
+   * Prix interne / indicatif (usage interne uniquement, jamais affiché).
+   * Prévu pour afficher plus tard des prix indicatifs si CoMiz le décide.
+   */
+  internalPrice?: { amount: number; currency: "EUR" | "USD" | "ILS"; note?: string };
   /** Modèle 3D (.glb) optionnel, servi depuis /public/models */
   model?: string;
 };
